@@ -8,6 +8,9 @@ import dotenv from 'dotenv'
 import authRoutes from './routes/auth.js'
 import bookingRoutes from './routes/bookings.js'
 import notificationRoutes from './routes/notifications.js'
+import paymentRoutes from './routes/payments.js'
+import providerRoutes from './routes/providers.js'
+import adminRoutes from './routes/admin.js'
 import { initSocket } from './utils/socket.js'
 dotenv.config()
 
@@ -19,6 +22,9 @@ app.get('/', (req, res) => res.send('API running'))
 app.use('/api/auth', authRoutes)
 app.use('/api/bookings', bookingRoutes)
 app.use('/api/notifications', notificationRoutes)
+app.use('/api/payments', paymentRoutes)
+app.use('/api/providers', providerRoutes)
+app.use('/api/admin', adminRoutes)
 
 // Socket.IO ko express ke saath ek hi server par chalana hai
 const server = http.createServer(app)

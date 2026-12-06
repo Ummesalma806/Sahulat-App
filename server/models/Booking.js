@@ -26,7 +26,7 @@ const bookingSchema = new mongoose.Schema(
     notes: String,
     price: { type: Number, required: true, min: 0 },
     status: { type: String, enum: STATUSES, default: 'Requested' },
-    paymentStatus: { type: String, enum: ['Unpaid', 'Paid'], default: 'Unpaid' },
+    paymentStatus: { type: String, enum: ['Unpaid', 'Paid', 'Refunded'], default: 'Unpaid' },
     statusHistory: { type: [historySchema], default: [] },
   },
   { timestamps: true }

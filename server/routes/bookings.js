@@ -2,6 +2,8 @@ import express from 'express'
 import Booking from '../models/Booking.js'
 import Counter from '../models/Counter.js'
 import User from '../models/User.js'
+import ProviderProfile from '../models/ProviderProfile.js'
+import { CATALOG, AREAS, escapeRegex } from '../utils/catalog.js'
 import { protect, authorize } from '../middleware/auth.js'
 import { notifyUser, emitBookingUpdate } from '../utils/notify.js'
 
@@ -38,10 +40,11 @@ const canView = (b, u) =>
 // 1. Customer booking banata hai
 router.post('/', authorize('customer'), async (req, res) => {
   try {
-    const { category, serviceName, area, address, notes, price } = req.body
-    if (!category || !serviceName || !area || price == null) {
-      return res.status(400).json({ message: 'category, serviceName, area, price required' })
-    }
+    const { category, serviceName, area, address, notes } = req.body
+    // Price server ke catalog se aata hai, body se nahi
+    const price = CATALOG[category]?.[serviceName]
+    if (!price) return res.status(400).json({ message: 'Invalid category or service' })
+    if (!AREAS.includes(area)) return res.status(400).json({ message: 'Invalid area' })
     const booking = await Booking.create({
       trackingNo: await nextTrackingNo(),
       customer: req.user._id,
@@ -49,10 +52,11 @@ router.post('/', authorize('customer'), async (req, res) => {
       statusHistory: [{ status: 'Requested', changedBy: req.user._id, role: 'customer', note: 'Booking created' }],
     })
     // Sab providers ko new-job alert (DB + live)
-    const providers = await User.find({ role: 'provider' }).select('_id')
+    // Sirf us category ke verified providers ko alert
+    const providers = await ProviderProfile.find({ status: 'verified', category }).select('user')
     await Promise.all(
       providers.map((p) =>
-        notifyUser(p._id, {
+        notifyUser(p.user, {
           type: 'new_job',
           title: 'New job',
           message: `${booking.trackingNo}: ${booking.serviceName} in ${booking.area}`,
@@ -73,12 +77,15 @@ router.get('/', async (req, res) => {
     const filter = {}
     if (req.user.role === 'customer') filter.customer = req.user._id
     if (req.user.role === 'provider') {
-      filter.$or = [{ provider: req.user._id }, { status: 'Requested', provider: null }]
+      // Apne jobs + sirf apni category ke open jobs (sirf verified provider ko)
+      const profile = await ProviderProfile.findOne({ user: req.user._id, status: 'verified' })
+      filter.$or = [{ provider: req.user._id }]
+      if (profile) filter.$or.push({ status: 'Requested', provider: null, category: profile.category })
     }
     if (status) filter.status = status
     if (category) filter.category = category
     if (area) filter.area = area
-    if (q) filter.trackingNo = new RegExp(q, 'i')
+    if (q) filter.trackingNo = new RegExp(escapeRegex(q), 'i')
     const bookings = await Booking.find(filter)
       .populate('customer', 'name email')
       .populate('provider', 'name email')
@@ -123,6 +130,14 @@ router.patch('/:id/status', async (req, res) => {
       if (!isAccept && !isAssignedProvider) {
         return res.status(403).json({ message: 'Not your job' })
       }
+      // Sirf verified provider job accept kar sakta hai
+      if (isAccept) {
+        const profile = await ProviderProfile.findOne({ user: req.user._id, status: 'verified' })
+        if (!profile) return res.status(403).json({ message: 'Only verified providers can accept jobs' })
+        if (profile.category !== b.category) {
+          return res.status(403).json({ message: 'This job is not in your category' })
+        }
+      }
     } // admin: sab kar sakta hai
 
     // Valid order check
@@ -139,6 +154,19 @@ router.patch('/:id/status', async (req, res) => {
     }
     const updated = await Booking.findOneAndUpdate(query, update, { new: true })
     if (!updated) return res.status(409).json({ message: 'Booking already changed, refresh' })
+
+    // Paid booking cancel hui to wallet mein paise wapas (sirf ek baar, atomic)
+    if (status === 'Cancelled') {
+      const refunded = await Booking.findOneAndUpdate(
+        { _id: updated._id, paymentStatus: 'Paid' },
+        { paymentStatus: 'Refunded' },
+        { new: true }
+      )
+      if (refunded) {
+        await User.updateOne({ _id: updated.customer }, { $inc: { walletBalance: updated.price } })
+        updated.paymentStatus = 'Refunded'
+      }
+    }
 
     // Customer ko notification + live update
     await notifyUser(updated.customer, {

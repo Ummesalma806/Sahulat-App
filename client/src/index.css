@@ -1,1 +1,88 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-sans);
+  background: #fafaf9;
+  color: #1c1917;
+  -webkit-font-smoothing: antialiased;
+}
+
+.gradient-text {
+  background-image: linear-gradient(90deg, #fdba74, #fda4af 50%, #f9a8d4);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.bg-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+}
+
+.btn-primary {
+  background-image: linear-gradient(135deg, #f97316, #f43f5e 55%, #ec4899);
+  color: #fff;
+  font-weight: 700;
+  border-radius: 0.85rem;
+  box-shadow: 0 12px 30px -12px rgba(249, 115, 22, 0.7);
+  transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
+}
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+  box-shadow: 0 16px 36px -12px rgba(244, 63, 94, 0.8);
+}
+.btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+@keyframes shimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+.animate-shimmer {
+  background-size: 200% auto;
+  animation: shimmer 4s linear infinite;
+}
+
+/* ================= Soft dark theme (sirf login ke baad wale pages) =================
+   Tailwind ke colors CSS variables hote hain. Yahan unhe sirf .app-theme ke andar
+   badal rahe hain, is liye components ko chhedna nahi parta.
+   Band karne ke liye: App.jsx se 'app-theme' class hata do. */
+.app-theme {
+  color-scheme: dark;
+  color: #f1f0f8;
+  --color-stone-50: #14121e;
+  --color-stone-100: #1b1829;
+  --color-stone-200: #2a2640;
+  --color-stone-300: #3b3658;
+  --color-stone-400: #8f8bab;
+  --color-stone-500: #a5a2bf;
+  --color-stone-600: #c3c0d8;
+  --color-stone-700: #d6d4e6;
+  --color-stone-800: #e5e4f0;
+  --color-stone-900: #f4f3fa;
+  /* pastel boxes ko dark translucent banao, text ko halka */
+  --color-orange-50: #f973161c;  --color-orange-100: #f9731629; --color-orange-200: #f9731640;
+  --color-amber-50: #f59e0b1c;   --color-amber-100: #f59e0b29;  --color-amber-600: #fbbf24; --color-amber-700: #fcd34d;
+  --color-emerald-50: #10b9811c; --color-emerald-100: #10b98129; --color-emerald-600: #34d399; --color-emerald-700: #6ee7b7;
+  --color-rose-50: #f43f5e1c;    --color-rose-100: #f43f5e29;   --color-rose-600: #fb7185; --color-rose-700: #fda4af;
+  --color-red-50: #ef44441c;     --color-red-100: #ef444429;    --color-red-200: #ef444440;
+  --color-pink-100: #ec489929;   --color-pink-700: #f9a8d4;
+  --color-orange-600: #fb923c;   --color-orange-700: #fdba74;
+}
+.app-theme .bg-white { background-color: #1e1b2f; }
+.app-theme .bg-white\/80 { background-color: rgba(20, 18, 30, 0.82); }
+.app-theme .text-red-600 { color: #f87171; }
+.app-theme input, .app-theme select, .app-theme textarea { color: #f1f0f8; }
+.app-theme ::placeholder { color: #8f8bab; opacity: 1; }
+.app-theme option, .app-theme optgroup { background: #1e1b2f; color: #f1f0f8; }
+.app-theme .btn-primary { box-shadow: 0 10px 26px -14px rgba(244, 63, 94, 0.55); }
