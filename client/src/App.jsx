@@ -12,6 +12,7 @@ import CustomerHome from './pages/CustomerHome'
 import ProviderHome from './pages/ProviderHome'
 import AdminHome from './pages/AdminHome'
 import Receipt from './pages/Receipt'
+import Track from './pages/Track'
 
 export default function App() {
   const { user, loading } = useAuth()
@@ -39,6 +40,7 @@ export default function App() {
             <Route path="/provider" element={<ProtectedRoute roles={['provider']}><ProviderHome /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute roles={['admin']}><AdminHome /></ProtectedRoute>} />
             <Route path="/receipt/:bookingId" element={<ProtectedRoute><Receipt /></ProtectedRoute>} />
+            <Route path="/track/:trackingNo" element={<Track />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </>

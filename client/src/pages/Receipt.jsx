@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
+import { QRCodeSVG } from 'qrcode.react'
 import { ArrowLeft, Printer } from 'lucide-react'
 import api from '../api/axios'
 import Logo from '../components/Logo'
@@ -59,6 +60,15 @@ export default function Receipt() {
           <div className="flex justify-between items-center mt-5">
             <span className="text-stone-500">Total paid</span>
             <span className="text-3xl font-extrabold gradient-text">PKR {data.payment.amount}</span>
+          </div>
+          <div className="mt-6 flex items-center gap-4 rounded-2xl bg-stone-50 border border-stone-200 p-4">
+            <QRCodeSVG value={`${window.location.origin}/track/${data.booking.trackingNo}`} size={96} />
+            <div className="text-sm">
+              <p className="font-bold">Scan to track</p>
+              <p className="text-stone-500 text-xs mt-0.5">
+                Public page: sirf status dikhta hai, private info nahi.
+              </p>
+            </div>
           </div>
           <button onClick={() => window.print()}
             className="print:hidden btn-primary mt-6 w-full py-3 inline-flex items-center justify-center gap-2">
