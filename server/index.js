@@ -1,11 +1,14 @@
 import dns from 'node:dns'
 dns.setServers(['8.8.8.8', '1.1.1.1'])
+import http from 'node:http'
 import express from 'express'
 import mongoose from 'mongoose'
 import cors from 'cors'
 import dotenv from 'dotenv'
 import authRoutes from './routes/auth.js'
 import bookingRoutes from './routes/bookings.js'
+import notificationRoutes from './routes/notifications.js'
+import { initSocket } from './utils/socket.js'
 dotenv.config()
 
 const app = express()
@@ -15,11 +18,16 @@ app.use(express.json())
 app.get('/', (req, res) => res.send('API running'))
 app.use('/api/auth', authRoutes)
 app.use('/api/bookings', bookingRoutes)
+app.use('/api/notifications', notificationRoutes)
+
+// Socket.IO ko express ke saath ek hi server par chalana hai
+const server = http.createServer(app)
+initSocket(server)
 
 mongoose
   .connect(process.env.MONGO_URI)
   .then(() => {
     console.log('MongoDB connected')
-    app.listen(5000, () => console.log('Server on 5000'))
+    server.listen(5000, () => console.log('Server on 5000'))
   })
   .catch((err) => console.error(err))

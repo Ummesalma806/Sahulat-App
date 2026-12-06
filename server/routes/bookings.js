@@ -1,7 +1,9 @@
 import express from 'express'
 import Booking from '../models/Booking.js'
 import Counter from '../models/Counter.js'
+import User from '../models/User.js'
 import { protect, authorize } from '../middleware/auth.js'
+import { notifyUser, emitBookingUpdate } from '../utils/notify.js'
 
 const router = express.Router()
 router.use(protect) // har route par login zaroori
@@ -46,7 +48,18 @@ router.post('/', authorize('customer'), async (req, res) => {
       category, serviceName, area, address, notes, price,
       statusHistory: [{ status: 'Requested', changedBy: req.user._id, role: 'customer', note: 'Booking created' }],
     })
-    // TODO (Socket.IO step): provider ko new-job alert yahan bhejna hai
+    // Sab providers ko new-job alert (DB + live)
+    const providers = await User.find({ role: 'provider' }).select('_id')
+    await Promise.all(
+      providers.map((p) =>
+        notifyUser(p._id, {
+          type: 'new_job',
+          title: 'New job',
+          message: `${booking.trackingNo}: ${booking.serviceName} in ${booking.area}`,
+          booking: booking._id,
+        })
+      )
+    )
     res.status(201).json(booking)
   } catch (err) {
     res.status(500).json({ message: err.message })
@@ -127,7 +140,24 @@ router.patch('/:id/status', async (req, res) => {
     const updated = await Booking.findOneAndUpdate(query, update, { new: true })
     if (!updated) return res.status(409).json({ message: 'Booking already changed, refresh' })
 
-    // TODO (Socket.IO step): customer ko live status + notification yahan bhejna hai
+    // Customer ko notification + live update
+    await notifyUser(updated.customer, {
+      type: 'status_change',
+      title: `Booking ${updated.status}`,
+      message: `${updated.trackingNo} is now ${updated.status}`,
+      booking: updated._id,
+    })
+    emitBookingUpdate(updated.customer, updated)
+    // Provider ko bhi batao agar customer/admin ne cancel kiya
+    if (updated.provider && String(updated.provider) !== String(req.user._id)) {
+      await notifyUser(updated.provider, {
+        type: 'status_change',
+        title: `Booking ${updated.status}`,
+        message: `${updated.trackingNo} is now ${updated.status}`,
+        booking: updated._id,
+      })
+      emitBookingUpdate(updated.provider, updated)
+    }
     res.json(updated)
   } catch (err) {
     res.status(500).json({ message: err.message })
